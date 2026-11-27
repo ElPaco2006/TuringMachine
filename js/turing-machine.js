@@ -68,7 +68,8 @@ class Tape {
 }
 
 class TuringMachine {
-    constructor(states, input_alphabet, tape_alphabet, initial_state, blank_symbol) {
+    constructor(name, states, input_alphabet, tape_alphabet, initial_state, blank_symbol) {
+        this.name = name;
         this.states = states;
         this.input_alphabet = input_alphabet;
         this.tape_alphabet = tape_alphabet;
@@ -147,7 +148,7 @@ function parseDefinition(input) {
     }
 
     // TODO: Convert to sets
-    const machine_name = parseName(lines[0]);
+    const name = parseName(lines[0]);
 
     let states, input_alphabet, tape_alphabet, initial_state, blank_symbol, final_states, transitions;
     try {
@@ -195,7 +196,7 @@ function parseDefinition(input) {
     validateInput(states, input_alphabet, tape_alphabet, initial_state, blank_symbol, final_states, transitions);
 
     return {
-        machine_name,
+        name,
         states,
         input_alphabet,
         tape_alphabet,
@@ -289,5 +290,5 @@ function createMachine(definition) {
     }
 
     const initial_state = states.find(state => state.name === definition.initial_state);
-    return new TuringMachine(states, definition.input_alphabet, definition.tape_alphabet, initial_state, definition.blank_symbol);
+    return new TuringMachine(definition.name, states, definition.input_alphabet, definition.tape_alphabet, initial_state, definition.blank_symbol);
 }

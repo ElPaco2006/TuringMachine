@@ -26,10 +26,11 @@ machine_definition.textContent = defaultDefinition();
 
 function setMachine() {
     const input = machine_definition.value;
-
+    document.title ="Maquinas de Turing";
     try {
         const definition = parseDefinition(input);
         machine = createMachine(definition)
+        document.title = machine.name;
         showMessage("Maquina cargada.");
 
         btn_tape.disabled = false;
