@@ -1,138 +1,55 @@
-class Transition {
-    static LEFT_SHIFT = -1;
-    static NO_SHIFT = 0;
-    static RIGHT_SHIFT = 1;
 
-    constructor(final_state, write, shift) {
-        this.final_state = final_state;
-        this.write = write;
-        this.shift = shift;
-    }
+let machine = null;
 
-    static getShift(shift) {
-        shift = shift.toUpperCase();
-        switch (shift) {
-            case 'L':
-                return this.LEFT_SHIFT;
-            case 'R':
-                return this.RIGHT_SHIFT;
-            case 'N':
-                return this.NO_SHIFT;
-            case 'S':
-                return this.NO_SHIFT;
-        }
+function setMachine() {
+    const definition = readFile();
+    const foo = parseDefinition(definition);
+    machine = createMachine(foo)
+}
+
+function setTape() {
+    if (machine == null) return;
+
+    const input = document.getElementById('tape-input').value;
+    const tape = Tape.fromString(input);
+
+    machine.setTape(tape);
+}
+
+function machineStep() {
+    if (machine == null) return;
+    machine.step();
+    updateTapeView();
+}
+
+function machineRun() {
+    if (machine == null) return;
+    machine.run();
+    updateTapeView();
+}
+
+function updateTapeView() {
+    if (machine == null) return;
+    if (machine.tape == null) return;
+
+    const viewer = document.getElementById('tape-viewer');
+    while (viewer.firstChild) viewer.removeChild(viewer.firstChild);
+
+    const current_tape = machine.tape;
+    let t = current_tape;
+    while (t.left) t = t.left;
+
+    while (t) {
+        const p = document.createElement("p");
+        p.innerText = t.value;
+
+        const node = viewer.appendChild(p);
+        if (t === current_tape) node.style.color = 'red';
+        t = t.right;
     }
 }
 
-class State {
-    constructor(name, transitions, is_final) {
-        this.name = name;
-        this.transitions = transitions;
-        this.is_final = is_final;
-    }
-}
-
-class Tape {
-    constructor(value, left, right) {
-        this.value = value;
-        this.left = left;
-        this.right = right;
-    }
-
-    toString() {
-        let t = this;
-        while (t.left) t = t.left;
-
-        let s = '';
-        while (t) {
-            s += t.value;
-            t = t.right;
-        }
-
-        return s;
-    }
-
-    static fromString(string) {
-        if (!string) return null;
-
-        const tape = new Tape(string[0], null, null);
-        let t = tape;
-        for (let i = 1; i < string.length; i++) {
-            t.right = new Tape(string[i], t, null);
-            t = t.right;
-        }
-        return tape;
-    }
-}
-
-class TuringMachine {
-    constructor(states, input_alphabet, tape_alphabet, initial_state, blank_symbol) {
-        this.states = states;
-        this.input_alphabet = input_alphabet;
-        this.tape_alphabet = tape_alphabet;
-        this.initial_state = initial_state;
-        this.blank_symbol = blank_symbol;
-
-        this.tape = null;
-        this.current_state = null;
-    }
-
-    step() {
-        const c = this.tape.value;
-        const transition = this.current_state.transitions.get(c);
-        if (transition) {
-            this.tape.value = transition.write;
-            this.current_state = transition.final_state;
-
-            switch (transition.shift) {
-                case Transition.LEFT_SHIFT:
-                    if (this.tape.left == null) this.tape.left = new Tape(this.blank_symbol, null, this.tape);
-                    this.tape = this.tape.left;
-                    break
-                case Transition.RIGHT_SHIFT:
-                    if (this.tape.right == null) this.tape.right = new Tape(this.blank_symbol, this.tape, null);
-                    this.tape = this.tape.right;
-                    break
-                case Transition.NO_SHIFT:
-                    break
-            }
-        }
-    }
-
-    run() {
-        while (!this.done) this.step();
-    }
-
-    get done() {
-        return this.current_state.transitions.get(this.tape.value) === undefined;
-    }
-
-    get success() {
-        return this.done && this.current_state.is_final;
-    }
-
-    setTape(tape) {
-        this.tape = tape;
-        this.current_state = this.initial_state;
-    }
-
-    toString() {
-        if (!this.tape) return '';
-
-        let t = this.tape;
-        while (t.left) t = t.left;
-
-        let s = '';
-        while (t && t.value !== this.blank_symbol) {
-            s += t.value;
-            t = t.right;
-        }
-
-        return s;
-    }
-}
-
-function read_file() {
+function readFile() {
     const input =
         "###Máquina de Turing para calcular complemento a2###\n" +
         "Q={q0,q1,q2,q3}\n" +
@@ -153,92 +70,9 @@ function read_file() {
     return input;
 }
 
-function parse_input(input) {
-    const lines = input.split("\n");
-    if (lines.length <= 8) {
-        throw new Error("Faltan valores en la definición formal.");
-    }
+setMachine();
 
-    // TODO: Convert to sets
-    const machine_name = parse_name(lines[0]);
-    const states = parse_brackets(lines[1]);
-    const input_alphabet = parse_brackets(lines[2]);
-    const tape_alphabet = parse_brackets(lines[3]);
-    const initial_state = parse_value(lines[4]);
-    const blank_symbol = parse_value(lines[5]);
-    const final_states = parse_brackets(lines[6]);
-    const transitions = parse_transitions(lines.slice(7));
 
-    return {
-        machine_name,
-        states,
-        input_alphabet,
-        tape_alphabet,
-        initial_state,
-        blank_symbol,
-        final_states,
-        transitions,
-    };
-}
-
-function parse_name(line) {
-    const name = line.match(/#+(.*?)#+/)
-    if (name) return name[1].trim();
-    throw new Error("El nombre de la máquina no esta en el formato correcto");
-}
-
-function parse_brackets(line) {
-    const values = line.match(/{(.*?)}/);
-    if (values) return values[1].split(',').map(sanitize);
-    throw new Error("Conjunto invalido.");
-}
-
-function parse_value(line) {
-    const value = sanitize(line.slice(line.indexOf('=') + 1));
-    if (value) return value;
-    throw new Error("Sin valor asignado.");
-}
-
-function parse_transitions(lines) {
-    let transitions = [];
-
-    lines.forEach(line => {
-        const transition = Array.from(line.matchAll(/\((.*?)\)/g));
-        transitions.push([
-            ...(transition[0][1].split(',').map(sanitize)),
-            ...(transition[1][1].split(',').map(sanitize))
-        ]);
-    });
-
-    return transitions;
-}
-
-function sanitize(input) {
-    return input.trim() ? input.trim() : " ";
-}
-
-function create_machine(values) {
-    const states = values.states.map(name => new State(name, new Map(), values.final_states.includes(name)));
-
-    for (const transition of values.transitions) {
-        const initial_state = states.find(state => state.name === transition[0]);
-        const read = transition[1];
-        const final_state = states.find(state => state.name === transition[2]);
-        const write = transition[3];
-        const shift = Transition.getShift(transition[4]);
-
-        initial_state.transitions.set(read, new Transition(final_state, write, shift));
-    }
-
-    const initial_state = states.find(state => state.name === values.initial_state);
-    return new TuringMachine(states, values.input_alphabet, values.tape_alphabet, initial_state, values.blank_symbol);
-}
-
-const input = read_file();
-const parsed_values = parse_input(input);
-const turing_machine = create_machine(parsed_values);
-
-turing_machine.setTape(Tape.fromString("000"));
-console.log("Before: " + turing_machine);
-turing_machine.run();
-console.log("After: " + turing_machine);
+document.getElementById('set-tape-btn').addEventListener('click', setTape);
+document.getElementById('btn-step').addEventListener('click', machineStep);
+document.getElementById('btn-run').addEventListener('click', machineRun);
