@@ -20,6 +20,8 @@ class Transition {
                 return this.NO_SHIFT;
             case 'S':
                 return this.NO_SHIFT;
+            default:
+                return null;
         }
     }
 }
@@ -98,6 +100,10 @@ class TuringMachine {
                 case Transition.NO_SHIFT:
                     break
             }
+        } else {
+            if (c !== this.blank_symbol && !this.input_alphabet.includes(c)) {
+                throw new Error('Simbolo invalido en la cinta');
+            }
         }
     }
 
@@ -142,13 +148,51 @@ function parseDefinition(input) {
 
     // TODO: Convert to sets
     const machine_name = parseName(lines[0]);
-    const states = parseBrackets(lines[1]);
-    const input_alphabet = parseBrackets(lines[2]);
-    const tape_alphabet = parseBrackets(lines[3]);
-    const initial_state = parseValue(lines[4]);
-    const blank_symbol = parseValue(lines[5]);
-    const final_states = parseBrackets(lines[6]);
-    const transitions = parseTransitions(lines.slice(7));
+
+    let states, input_alphabet, tape_alphabet, initial_state, blank_symbol, final_states, transitions;
+    try {
+        states = parseBrackets(lines[1]);
+    } catch (err) {
+        throw new Error("Error al leer los estados.");
+    }
+
+    try {
+        input_alphabet = parseBrackets(lines[2]);
+    } catch (err) {
+        throw new Error("Error al leer el alfabeto de entrada.");
+    }
+
+    try {
+        tape_alphabet = parseBrackets(lines[3]);
+    } catch (err) {
+        throw new Error("Error al leer el alfabeto de la cinta.");
+    }
+
+    try {
+        initial_state = parseValue(lines[4]);
+    } catch (err) {
+        throw new Error("Error al leer el alfabeto de entrada.");
+    }
+
+    try {
+        blank_symbol = parseValue(lines[5]);
+    } catch (err) {
+        throw new Error("Error al leer el simbolo vacio.");
+    }
+
+    try {
+        final_states = parseBrackets(lines[6]);
+    } catch (err) {
+        throw new Error("Error al leer los estados finales.");
+    }
+
+    try {
+        transitions = parseTransitions(lines.slice(7));
+    } catch (err) {
+        throw new Error("Error al leer las transiciones.");
+    }
+
+    validateInput(states, input_alphabet, tape_alphabet, initial_state, blank_symbol, final_states, transitions);
 
     return {
         machine_name,
@@ -160,6 +204,39 @@ function parseDefinition(input) {
         final_states,
         transitions,
     };
+}
+
+function validateInput(states, input_alphabet, tape_alphabet, initial_state, blank_symbol, final_states, transitions) {
+    const states_s = new Set(states);
+    const final_states_s = new Set(final_states);
+    const input_alphabet_s = new Set(input_alphabet);
+    const tape_alphabet_s = new Set(tape_alphabet);
+
+    if (!final_states_s.isSubsetOf(states_s)) {
+        throw new Error("Hay estados finales que no estan en el conjunto de estados.");
+    }
+    if (!tape_alphabet_s.isSubsetOf(input_alphabet_s)) {
+        throw new Error("Hay simbolos en el alfabeto de cinta que no estan en el alfabeto.");
+    }
+    if (!states_s.has(initial_state)) {
+        throw new Error("El estado inicial no esta en el conjunto de estados.");
+    }
+
+    input_alphabet_s.add(blank_symbol);
+    for (const transition of transitions) {
+        const initial_state = states.find(state => state.name === transition[0]);
+        const read = transition[1];
+        const final_state = states.find(state => state.name === transition[2]);
+        const write = transition[3];
+        const shift = Transition.getShift(transition[4]);
+
+        if (states_s.has(!initial_state) || states_s.has(!final_state))
+            throw new Error("Las transiciones tienen estados que no estan el conjunto de estados.");
+        if (!input_alphabet_s.has(read) || !input_alphabet_s.has(write))
+            throw new Error("Las transiciones tienen simbolos que no estan en el alfabeto.");
+        if (shift === null)
+            throw new Error("Las transiciones tienen un movimiento de la cinta invalido.")
+    }
 }
 
 function parseName(line) {

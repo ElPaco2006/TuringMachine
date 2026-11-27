@@ -7,15 +7,12 @@ const btn_run = document.getElementById('btn-run');
 
 btn_machine.addEventListener('click', setMachine);
 btn_tape.addEventListener('click', setTape);
-btn_step.addEventListener('click', machineStep);
-btn_run.addEventListener('click', machineRun);
+btn_step.addEventListener('click', () => machineUpdate(false));
+btn_run.addEventListener('click', () => machineUpdate(true));
 
 btn_tape.addEventListener('click', updateTapeView);
 btn_step.addEventListener('click', updateTapeView);
 btn_run.addEventListener('click', updateTapeView);
-
-btn_step.addEventListener('click', disableControls);
-btn_run.addEventListener('click', disableControls);
 
 btn_tape.disabled = true;
 btn_step.disabled = true;
@@ -23,18 +20,24 @@ btn_run.disabled = true;
 
 const machine_definition = document.getElementById('machine-definition');
 const message_display = document.getElementById('message');
+const runtime_message_display = document.getElementById('runtime-message');
 document.getElementById('file-input').addEventListener('change', readFile);
 machine_definition.textContent = defaultDefinition();
 
 function setMachine() {
     const input = machine_definition.value;
-    const definition = parseDefinition(input);
-    machine = createMachine(definition)
 
-    showMessage("Maquina cargada.");
-    btn_tape.disabled = false;
-    btn_step.disabled = true;
-    btn_run.disabled = true;
+    try {
+        const definition = parseDefinition(input);
+        machine = createMachine(definition)
+        showMessage("Maquina cargada.");
+
+        btn_tape.disabled = false;
+        btn_step.disabled = true;
+        btn_run.disabled = true;
+    } catch(e) {
+        showMessage(e, "error");
+    }
 }
 
 function setTape() {
@@ -48,22 +51,32 @@ function setTape() {
     btn_run.disabled = false;
 }
 
-function machineStep() {
+function machineUpdate(run) {
     if (machine == null) return;
-    machine.step();
-}
 
-function machineRun() {
-    if (machine == null) return;
-    machine.run();
+    try {
+        if (run) machine.run();
+        else machine.step();
+        if (machine.done) {
+            if (machine.success) showRuntimeMessage("Entrada valida.");
+            else showRuntimeMessage("Entrada invalida.", "error");
+
+            btn_step.disabled = true;
+            btn_run.disabled = true;
+        }
+    } catch(err) {
+        showRuntimeMessage(err, "error");
+        btn_step.disabled = true;
+        btn_run.disabled = true;
+    }
 }
 
 function updateTapeView() {
-    if (machine == null) return;
-    if (machine.tape == null) return;
-
     const viewer = document.getElementById('tape-viewer');
     while (viewer.firstChild) viewer.removeChild(viewer.firstChild);
+
+    if (machine == null) return;
+    if (machine.tape == null) return;
 
     const current_tape = machine.tape;
     let t = current_tape;
@@ -77,13 +90,6 @@ function updateTapeView() {
 
         viewer.appendChild(p);
         t = t.right;
-    }
-}
-
-function disableControls() {
-    if (machine.done) {
-        btn_step.disabled = true;
-        btn_run.disabled = true;
     }
 }
 
@@ -115,6 +121,11 @@ function readFile(event) {
 function showMessage(message, type) {
     message_display.textContent = message;
     message_display.style.color = type === "error" ? "red" : "green";
+}
+
+function showRuntimeMessage(message, type) {
+    runtime_message_display.textContent = message;
+    runtime_message_display.style.color = type === "error" ? "red" : "green";
 }
 
 function defaultDefinition() {
