@@ -3,14 +3,13 @@ class Transition {
     static NO_SHIFT = 0;
     static RIGHT_SHIFT = 1;
 
-    constructor(read, final_state, write, shift) {
-        this.read = read;
+    constructor(final_state, write, shift) {
         this.final_state = final_state;
         this.write = write;
         this.shift = shift;
     }
 
-    static get_shift(shift) {
+    static getShift(shift) {
         shift = shift.toUpperCase();
         switch (shift) {
             case 'L':
@@ -38,6 +37,19 @@ class Tape {
         this.value = value;
         this.left = left;
         this.right = right;
+    }
+
+    toString() {
+        let t = this;
+        while (t.left) t = t.left;
+
+        let s = '';
+        while (t) {
+            s += t.value;
+            t = t.right;
+        }
+
+        return s;
     }
 
     static fromString(string) {
@@ -68,10 +80,7 @@ class TuringMachine {
     step() {
         const c = this.tape.value;
         const transition = this.current_state.transitions.get(c);
-        if (transition === undefined) {
-            // console.log("Done!");
-            // console.log(this.current_state.is_final);
-        } else {
+        if (transition) {
             this.tape.value = transition.write;
             this.current_state = transition.final_state;
 
@@ -98,7 +107,7 @@ class TuringMachine {
         return this.current_state.transitions.get(this.tape.value) === undefined;
     }
 
-    get sucess() {
+    get success() {
         return this.done && this.current_state.is_final;
     }
 
@@ -107,19 +116,19 @@ class TuringMachine {
         this.current_state = this.initial_state;
     }
 
-    printTape() {
-        if (!this.tape) return;
+    toString() {
+        if (!this.tape) return '';
 
         let t = this.tape;
         while (t.left) t = t.left;
 
         let s = '';
-        while (t) {
+        while (t && t.value !== this.blank_symbol) {
             s += t.value;
             t = t.right;
         }
 
-        console.log(s);
+        return s;
     }
 }
 
@@ -216,9 +225,9 @@ function create_machine(values) {
         const read = transition[1];
         const final_state = states.find(state => state.name === transition[2]);
         const write = transition[3];
-        const shift = Transition.get_shift(transition[4]);
+        const shift = Transition.getShift(transition[4]);
 
-        initial_state.transitions.set(read, new Transition(read, final_state, write, shift));
+        initial_state.transitions.set(read, new Transition(final_state, write, shift));
     }
 
     const initial_state = states.find(state => state.name === values.initial_state);
@@ -229,13 +238,7 @@ const input = read_file();
 const parsed_values = parse_input(input);
 const turing_machine = create_machine(parsed_values);
 
-console.log("");
 turing_machine.setTape(Tape.fromString("000"));
-console.log("Before: ");
-turing_machine.printTape();
+console.log("Before: " + turing_machine);
 turing_machine.run();
-console.log("After: ");
-turing_machine.printTape();
-
-//turing_machine.setTape(Tape.fromString("000"));
-//turing_machine.setTape(Tape.fromString("00001000"));
+console.log("After: " + turing_machine);
