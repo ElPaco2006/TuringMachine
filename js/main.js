@@ -13,10 +13,14 @@ class Transition {
     static get_shift(shift) {
         shift = shift.toUpperCase();
         switch (shift) {
-            case 'L': return this.LEFT_SHIFT;
-            case 'R': return this.RIGHT_SHIFT;
-            case 'N': return this.NO_SHIFT;
-            case 'S': return this.NO_SHIFT;
+            case 'L':
+                return this.LEFT_SHIFT;
+            case 'R':
+                return this.RIGHT_SHIFT;
+            case 'N':
+                return this.NO_SHIFT;
+            case 'S':
+                return this.NO_SHIFT;
         }
     }
 }
@@ -30,10 +34,10 @@ class State {
 }
 
 class Tape {
-    constructor(value, previous, next) {
+    constructor(value, left, right) {
         this.value = value;
-        this.previous = previous;
-        this.next = next;
+        this.left = left;
+        this.right = right;
     }
 
     static fromString(string) {
@@ -42,8 +46,8 @@ class Tape {
         const tape = new Tape(string[0], null, null);
         let t = tape;
         for (let i = 1; i < string.length; i++) {
-            t.next = new Tape(string[i], t, null);
-            t = tape.next;
+            t.right = new Tape(string[i], t, null);
+            t = t.right;
         }
         return tape;
     }
@@ -62,16 +66,60 @@ class TuringMachine {
     }
 
     step() {
+        const c = this.tape.value;
+        const transition = this.current_state.transitions.get(c);
+        if (transition === undefined) {
+            // console.log("Done!");
+            // console.log(this.current_state.is_final);
+        } else {
+            this.tape.value = transition.write;
+            this.current_state = transition.final_state;
 
+            switch (transition.shift) {
+                case Transition.LEFT_SHIFT:
+                    if (this.tape.left == null) this.tape.left = new Tape(this.blank_symbol, null, this.tape);
+                    this.tape = this.tape.left;
+                    break
+                case Transition.RIGHT_SHIFT:
+                    if (this.tape.right == null) this.tape.right = new Tape(this.blank_symbol, this.tape, null);
+                    this.tape = this.tape.right;
+                    break
+                case Transition.NO_SHIFT:
+                    break
+            }
+        }
+    }
+
+    run() {
+        while (!this.done) this.step();
     }
 
     get done() {
+        return this.current_state.transitions.get(this.tape.value) === undefined;
+    }
 
+    get sucess() {
+        return this.done && this.current_state.is_final;
     }
 
     setTape(tape) {
         this.tape = tape;
         this.current_state = this.initial_state;
+    }
+
+    printTape() {
+        if (!this.tape) return;
+
+        let t = this.tape;
+        while (t.left) t = t.left;
+
+        let s = '';
+        while (t) {
+            s += t.value;
+            t = t.right;
+        }
+
+        console.log(s);
     }
 }
 
@@ -161,7 +209,7 @@ function sanitize(input) {
 }
 
 function create_machine(values) {
-    const states = values.states.map(name => new State(name, [], values.final_states.includes(name)));
+    const states = values.states.map(name => new State(name, new Map(), values.final_states.includes(name)));
 
     for (const transition of values.transitions) {
         const initial_state = states.find(state => state.name === transition[0]);
@@ -170,7 +218,7 @@ function create_machine(values) {
         const write = transition[3];
         const shift = Transition.get_shift(transition[4]);
 
-        initial_state.transitions.push(new Transition(read, final_state, write, shift));
+        initial_state.transitions.set(read, new Transition(read, final_state, write, shift));
     }
 
     const initial_state = states.find(state => state.name === values.initial_state);
@@ -182,5 +230,27 @@ const parsed_values = parse_input(input);
 const turing_machine = create_machine(parsed_values);
 
 turing_machine.setTape(Tape.fromString("111"));
-turing_machine.setTape(Tape.fromString("000"));
-turing_machine.setTape(Tape.fromString("00001000"));
+console.log("Before: ");
+turing_machine.printTape();
+turing_machine.run();
+console.log("After: ");
+turing_machine.printTape();
+
+console.log("");
+turing_machine.setTape(Tape.fromString("1000100"));
+console.log("Before: ");
+turing_machine.printTape();
+turing_machine.run();
+console.log("After: ");
+turing_machine.printTape();
+
+console.log("");
+turing_machine.setTape(Tape.fromString("1001001"));
+console.log("Before: ");
+turing_machine.printTape();
+turing_machine.run();
+console.log("After: ");
+turing_machine.printTape();
+
+//turing_machine.setTape(Tape.fromString("000"));
+//turing_machine.setTape(Tape.fromString("00001000"));
