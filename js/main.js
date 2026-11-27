@@ -35,6 +35,18 @@ class Tape {
         this.previous = previous;
         this.next = next;
     }
+
+    static fromString(string) {
+        if (!string) return null;
+
+        const tape = new Tape(string[0], null, null);
+        let t = tape;
+        for (let i = 1; i < string.length; i++) {
+            t.next = new Tape(string[i], t, null);
+            t = tape.next;
+        }
+        return tape;
+    }
 }
 
 class TuringMachine {
@@ -42,8 +54,11 @@ class TuringMachine {
         this.states = states;
         this.input_alphabet = input_alphabet;
         this.tape_alphabet = tape_alphabet;
-        this.current_state = initial_state;
+        this.initial_state = initial_state;
         this.blank_symbol = blank_symbol;
+
+        this.tape = null;
+        this.current_state = null;
     }
 
     step() {
@@ -52,6 +67,11 @@ class TuringMachine {
 
     get done() {
 
+    }
+
+    setTape(tape) {
+        this.tape = tape;
+        this.current_state = this.initial_state;
     }
 }
 
@@ -160,3 +180,7 @@ function create_machine(values) {
 const input = read_file();
 const parsed_values = parse_input(input);
 const turing_machine = create_machine(parsed_values);
+
+turing_machine.setTape(Tape.fromString("111"));
+turing_machine.setTape(Tape.fromString("000"));
+turing_machine.setTape(Tape.fromString("00001000"));
