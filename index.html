@@ -9,23 +9,26 @@
 </head>
 <body>
     <h1>Maquinas de Turing</h1>
-    <input type="file" id="file-input" />
-    <div id="message"></div>
-    <pre id="file-content"></pre>
+
+    <label for="machine-definition">Definición formal</label><br>
+    <input type="file" id="file-input"/>
+    <textarea id="machine-definition"></textarea>
+    <input type="button" id="btn-machine" value="Cargar maquina">
+    <p id="message" class="message"></p>
 
     <hr>
-    <label>Tape:</label>
+    <label>Cinta:</label>
     <input type="text" id="tape-input">
     <div id="tape-message"></div>
-    <input type="button" id="set-tape-btn">
+    <input type="button" id="btn-tape" value="Poner cinta">
 
     <hr>
-    <input type="button" id="btn-step">
-    <input type="button" id="btn-run">
-    <div id="tape-viewer">
-
+    <input type="button" id="btn-step" value="Paso">
+    <input type="button" id="btn-run" value="Correr">
+    <p id="runtime-message" class="message"></p>
+    <div id="tape-container">
+        <div id="tape-viewer"></div>
     </div>
-
 
     <script src="js/turing-machine.js"></script>
     <script src="js/main.js"></script>

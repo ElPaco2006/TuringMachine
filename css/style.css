@@ -1,6 +1,55 @@
 
+body {
+    color: #222222;
+    background-color: #eeeeee;
+}
+
+input {
+    margin: 10px 0;
+}
+
+#machine-definition {
+    display: block;
+    line-height: 1.5;
+    width: clamp(50%, 30rem, 90%);
+    field-sizing: content;
+    resize: none;
+}
+
+.message {
+    display: inline-block;
+}
+
+#tape-input {
+    width: clamp(30%, 20rem, 70%);
+}
+
+#tape-container {
+    width: 95%;
+    overflow: scroll;
+}
+
 #tape-viewer {
     display: flex;
     flex-direction: row;
+    flex-wrap: nowrap;
+    width: fit-content;
+}
 
+.tape-current {
+    position: relative;
+    top: -5px;
+    font-weight: bold;
+}
+
+.tape-element {
+    text-align: center;
+    align-content: center;
+    background-color: #CCCCCC;
+
+    margin: 5px;
+    width: 3rem;
+    height: 3rem;
+
+    position: fixed;
 }

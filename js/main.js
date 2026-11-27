@@ -1,10 +1,40 @@
-
 let machine = null;
 
+const btn_machine = document.getElementById('btn-machine');
+const btn_tape = document.getElementById('btn-tape');
+const btn_step = document.getElementById('btn-step');
+const btn_run = document.getElementById('btn-run');
+
+btn_machine.addEventListener('click', setMachine);
+btn_tape.addEventListener('click', setTape);
+btn_step.addEventListener('click', machineStep);
+btn_run.addEventListener('click', machineRun);
+
+btn_tape.addEventListener('click', updateTapeView);
+btn_step.addEventListener('click', updateTapeView);
+btn_run.addEventListener('click', updateTapeView);
+
+btn_step.addEventListener('click', disableControls);
+btn_run.addEventListener('click', disableControls);
+
+btn_tape.disabled = true;
+btn_step.disabled = true;
+btn_run.disabled = true;
+
+const machine_definition = document.getElementById('machine-definition');
+const message_display = document.getElementById('message');
+document.getElementById('file-input').addEventListener('change', readFile);
+machine_definition.textContent = defaultDefinition();
+
 function setMachine() {
-    const definition = readFile();
-    const foo = parseDefinition(definition);
-    machine = createMachine(foo)
+    const input = machine_definition.value;
+    const definition = parseDefinition(input);
+    machine = createMachine(definition)
+
+    showMessage("Maquina cargada.");
+    btn_tape.disabled = false;
+    btn_step.disabled = true;
+    btn_run.disabled = true;
 }
 
 function setTape() {
@@ -14,18 +44,18 @@ function setTape() {
     const tape = Tape.fromString(input);
 
     machine.setTape(tape);
+    btn_step.disabled = false;
+    btn_run.disabled = false;
 }
 
 function machineStep() {
     if (machine == null) return;
     machine.step();
-    updateTapeView();
 }
 
 function machineRun() {
     if (machine == null) return;
     machine.run();
-    updateTapeView();
 }
 
 function updateTapeView() {
@@ -42,15 +72,53 @@ function updateTapeView() {
     while (t) {
         const p = document.createElement("p");
         p.innerText = t.value;
+        p.classList.add('tape-element');
+        if (t === current_tape) p.classList.add('tape-current');
 
-        const node = viewer.appendChild(p);
-        if (t === current_tape) node.style.color = 'red';
+        viewer.appendChild(p);
         t = t.right;
     }
 }
 
-function readFile() {
-    const input =
+function disableControls() {
+    if (machine.done) {
+        btn_step.disabled = true;
+        btn_run.disabled = true;
+    }
+}
+
+function readFile(event) {
+    const file = event.target.files[0];
+    machine_definition.textContent = '';
+    message_display.textContent = '';
+
+    if (!file) {
+        showMessage("No se ha seleccionado ningun archivo.", "error");
+        return;
+    }
+
+    if (!file.type.startsWith("text")) {
+        showMessage("Tipo de archivo no soportado. Tiene que ser texto plano.", "error");
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        machine_definition.textContent = reader.result;
+    };
+    reader.onerror = () => {
+        showMessage("Error reading the file. Please try again.", "error");
+    };
+    reader.readAsText(file);
+}
+
+function showMessage(message, type) {
+    message_display.textContent = message;
+    message_display.style.color = type === "error" ? "red" : "green";
+}
+
+function defaultDefinition() {
+    return "" +
         "###Máquina de Turing para calcular complemento a2###\n" +
         "Q={q0,q1,q2,q3}\n" +
         "Σ={0,1}\n" +
@@ -66,13 +134,4 @@ function readFile() {
         "δ (q2,1)=(q2,0,L)\n" +
         "δ (q2,0)=(q3,1,S)\n" +
         "δ (q2,%)=(q3,1,S)";
-
-    return input;
 }
-
-setMachine();
-
-
-document.getElementById('set-tape-btn').addEventListener('click', setTape);
-document.getElementById('btn-step').addEventListener('click', machineStep);
-document.getElementById('btn-run').addEventListener('click', machineRun);

@@ -78,6 +78,8 @@ class TuringMachine {
     }
 
     step() {
+        if (this.tape == null) return;
+
         const c = this.tape.value;
         const transition = this.current_state.transitions.get(c);
         if (transition) {
@@ -104,7 +106,7 @@ class TuringMachine {
     }
 
     get done() {
-        return this.current_state.transitions.get(this.tape.value) === undefined;
+        return !this.tape || this.current_state.transitions.get(this.tape.value) === undefined;
     }
 
     get success() {
@@ -196,10 +198,10 @@ function sanitize(input) {
     return input.trim() ? input.trim() : " ";
 }
 
-function createMachine(values) {
-    const states = values.states.map(name => new State(name, new Map(), values.final_states.includes(name)));
+function createMachine(definition) {
+    const states = definition.states.map(name => new State(name, new Map(), definition.final_states.includes(name)));
 
-    for (const transition of values.transitions) {
+    for (const transition of definition.transitions) {
         const initial_state = states.find(state => state.name === transition[0]);
         const read = transition[1];
         const final_state = states.find(state => state.name === transition[2]);
@@ -209,6 +211,6 @@ function createMachine(values) {
         initial_state.transitions.set(read, new Transition(final_state, write, shift));
     }
 
-    const initial_state = states.find(state => state.name === values.initial_state);
-    return new TuringMachine(states, values.input_alphabet, values.tape_alphabet, initial_state, values.blank_symbol);
+    const initial_state = states.find(state => state.name === definition.initial_state);
+    return new TuringMachine(states, definition.input_alphabet, definition.tape_alphabet, initial_state, definition.blank_symbol);
 }
