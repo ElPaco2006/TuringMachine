@@ -229,23 +229,8 @@ const input = read_file();
 const parsed_values = parse_input(input);
 const turing_machine = create_machine(parsed_values);
 
-turing_machine.setTape(Tape.fromString("111"));
-console.log("Before: ");
-turing_machine.printTape();
-turing_machine.run();
-console.log("After: ");
-turing_machine.printTape();
-
 console.log("");
-turing_machine.setTape(Tape.fromString("1000100"));
-console.log("Before: ");
-turing_machine.printTape();
-turing_machine.run();
-console.log("After: ");
-turing_machine.printTape();
-
-console.log("");
-turing_machine.setTape(Tape.fromString("1001001"));
+turing_machine.setTape(Tape.fromString("000"));
 console.log("Before: ");
 turing_machine.printTape();
 turing_machine.run();
