@@ -216,8 +216,8 @@ function validateInput(states, input_alphabet, tape_alphabet, initial_state, bla
     if (!final_states_s.isSubsetOf(states_s)) {
         throw new Error("Hay estados finales que no estan en el conjunto de estados.");
     }
-    if (!tape_alphabet_s.isSubsetOf(input_alphabet_s)) {
-        throw new Error("Hay simbolos en el alfabeto de cinta que no estan en el alfabeto.");
+    if (!tape_alphabet_s.isSupersetOf(input_alphabet_s)) {
+        throw new Error("El alfabeto de cinta debe ser un superconjunto del alfabeto de entrada.");
     }
     if (!states_s.has(initial_state)) {
         throw new Error("El estado inicial no esta en el conjunto de estados.");
