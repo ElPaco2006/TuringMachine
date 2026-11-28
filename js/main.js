@@ -21,12 +21,13 @@ btn_run.disabled = true;
 const machine_definition = document.getElementById('machine-definition');
 const message_display = document.getElementById('message');
 const runtime_message_display = document.getElementById('runtime-message');
+const current_state_display = document.getElementById('current-state');
 document.getElementById('file-input').addEventListener('change', readFile);
 machine_definition.textContent = defaultDefinition();
 
 function setMachine() {
     const input = machine_definition.value;
-    document.title ="Maquinas de Turing";
+    document.title = "Maquinas de Turing";
     try {
         const definition = parseDefinition(input);
         machine = createMachine(definition)
@@ -36,18 +37,21 @@ function setMachine() {
         btn_tape.disabled = false;
         btn_step.disabled = true;
         btn_run.disabled = true;
-    } catch(e) {
+    } catch (e) {
         showMessage(e, "error");
     }
 }
 
 function setTape() {
     if (machine == null) return;
+    current_state_display.textContent = ''
+    runtime_message_display.textContent = '';
 
     const input = document.getElementById('tape-input').value;
     const tape = Tape.fromString(input);
 
     machine.setTape(tape);
+    current_state_display.textContent = machine.current_state.name;
     btn_step.disabled = false;
     btn_run.disabled = false;
 }
@@ -58,6 +62,9 @@ function machineUpdate(run) {
     try {
         if (run) machine.run();
         else machine.step();
+
+        current_state_display.textContent = machine.current_state.name;
+
         if (machine.done) {
             if (machine.success) showRuntimeMessage("Entrada valida.");
             else showRuntimeMessage("Entrada invalida.", "error");
@@ -65,7 +72,7 @@ function machineUpdate(run) {
             btn_step.disabled = true;
             btn_run.disabled = true;
         }
-    } catch(err) {
+    } catch (err) {
         showRuntimeMessage(err, "error");
         btn_step.disabled = true;
         btn_run.disabled = true;
@@ -112,6 +119,7 @@ function readFile(event) {
     const reader = new FileReader();
     reader.onload = () => {
         machine_definition.textContent = reader.result;
+        setMachine();
     };
     reader.onerror = () => {
         showMessage("Error reading the file. Please try again.", "error");
